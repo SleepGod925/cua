@@ -2790,6 +2790,20 @@ pub fn run_serve_cmd(
         }
     }
 
+    // 浪人修正：常駐程式從啟動到結束一直佔住 COM 多執行緒區。讀視窗內容的背景執行緒閒置被收掉後，
+    // 若整個處理程序沒有執行緒在用 COM，uiautomationcore.dll 會被卸載，連線結束時釋放保留的元件就當掉。
+    #[cfg(target_os = "windows")]
+    let _mta_usage = {
+        struct MtaUsage(windows::Win32::System::Com::CO_MTA_USAGE_COOKIE);
+        impl Drop for MtaUsage {
+            fn drop(&mut self) {
+                let _ = unsafe { windows::Win32::System::Com::CoDecrementMTAUsage(self.0) };
+            }
+        }
+        unsafe { windows::Win32::System::Com::CoIncrementMTAUsage() }
+            .ok()
+            .map(MtaUsage)
+    };
     let rt = tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()

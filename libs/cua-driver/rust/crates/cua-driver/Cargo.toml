@@ -78,6 +78,7 @@ platform-macos = { path = "../platform-macos" }
 [target.'cfg(target_os = "windows")'.dependencies]
 platform-windows = { path = "../platform-windows" }
 windows = { version = "0.61", features = [
+    "Win32_System_Com",
     "Win32_Foundation",
     "Win32_Security",
     "Win32_System_Threading",
